@@ -1,0 +1,6 @@
+# Built Worker embeds the knowledge base (resume, contact details) — never commit it.
+worker/worker.js
+worker/worker.js.map
+worker/dist/
+worker/node_modules/
+worker/.wrangler/

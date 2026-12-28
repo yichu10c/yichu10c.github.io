@@ -1,0 +1,17 @@
+name = "yihone-portfolio-chat"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Free plan is enough: this Worker only proxies a few dozen chat requests a day.
+#
+# Before deploying, set the key as a secret (never in this file):
+#   npx wrangler secret put MINIMAX_API_KEY
+#
+# Then:
+#   npx wrangler deploy
+#
+# Rebuild worker.js from the KB whenever the KB changes:
+#   python build_worker.py <path-to-openclaw-workspace/kb> worker.template.js worker.js
+
+[observability]
+enabled = true

@@ -1381,6 +1381,10 @@
     buildHeatmap();
   </script>
   <script>
+    // Cloudflare Worker that proxies to MiniMax. The MiniMax key lives only in
+    // the Worker's secret store — never in this file.
+    const CHAT_ENDPOINT = 'https://yihone-portfolio-chat.yichu10c.workers.dev/api/chat';
+
     async function sendMessage() {
       const input = document.getElementById('chat-input');
       const messages = document.getElementById('chat-messages');
@@ -1401,13 +1405,13 @@
       messages.scrollTop = messages.scrollHeight;
 
       try {
-        const res = await fetch('https://34.203.31.140.nip.io/api/chat', {
+        const res = await fetch(CHAT_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question }),
         });
         const data = await res.json();
-        const answer = data.answer || 'Sorry, something went wrong.';
+        const answer = data.answer || data.detail || 'Sorry, something went wrong.';
         messages.innerHTML += `
           <div style="display:flex;gap:10px;align-items:flex-start;">
             <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#60a5fa);display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:800;color:white;flex-shrink:0;">Y</div>
@@ -1415,7 +1419,7 @@
           </div>`;
         messages.scrollTop = messages.scrollHeight;
       } catch (e) {
-        errorEl.textContent = 'Could not reach the chat server — make sure the backend is running.';
+        errorEl.textContent = 'Could not reach the chat service — please try again in a moment.';
         errorEl.style.display = 'block';
       } finally {
         sendBtn.disabled = false;
