@@ -4,29 +4,57 @@ Calls MiniMax API to answer questions about Yihone using the KB.
 """
 
 import os
+import random
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import httpx
 
 
 # ── Config ──────────────────────────────────────────────────────────────────
-WORKSPACE_KB = Path("/home/ubuntu/openclaw-workspace/kb")
+# KB_DIR points at the openclaw-workspace kb/ checkout on the server.
+KB_DIR = Path(os.environ.get("KB_DIR", "/home/ubuntu/openclaw-workspace/kb"))
 MINIMAX_API_KEY = os.environ.get("MINIMAX_API_KEY", "")
-MINIMAX_BASE_URL = "https://api.minimax.io/v1"
-MINIMAX_MODEL = "MiniMax-Text-01"
+MINIMAX_BASE_URL = os.environ.get("MINIMAX_BASE_URL", "https://api.minimax.io/v1")
+# MiniMax-Text-01 was retired (API answers 404 / code 2069). MiniMax-M4 is the
+# model this account is configured for.
+MINIMAX_MODEL = os.environ.get("MINIMAX_MODEL", "MiniMax-M4")
+
+# Comma-separated origins, or "*". The browser client sends no cookies, so
+# credentials stay off — wildcard + credentials is invalid CORS.
+CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "*").split(",") if o.strip()]
+
+# Public endpoint spending the account's tokens — cheap per-IP throttle.
+RATE_LIMIT_PER_MIN = int(os.environ.get("RATE_LIMIT_PER_MIN", "20"))
 
 app = FastAPI(title="Yihone Portfolio Chat")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["POST", "GET", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
+
+_hits: dict[str, deque] = defaultdict(deque)
+
+
+def rate_limit(request: Request) -> None:
+    if RATE_LIMIT_PER_MIN <= 0:
+        return
+    ip = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    window = _hits[ip]
+    while window and now - window[0] > 60:
+        window.popleft()
+    if len(window) >= RATE_LIMIT_PER_MIN:
+        raise HTTPException(status_code=429, detail="Too many questions — try again in a minute.")
+    window.append(now)
 
 
 # ── KB Loading ──────────────────────────────────────────────────────────────
@@ -36,11 +64,13 @@ def load_kb() -> str:
     priority = ["resume.md", "experience.md", "projects.md", "skills.md", "about.md", "education.md", "contact.md"]
     parts = []
     for name in priority:
-        path = WORKSPACE_KB / name
+        path = KB_DIR / name
         if path.exists():
-            parts.append(f"## {path.stem.replace('_', ' ').title()}\n\n{path.read_text()}")
+            parts.append(f"## {path.stem.replace('_', ' ').title()}\n\n{path.read_text(encoding='utf-8')}")
     return "\n\n---\n\n".join(parts)
 
+
+KB_TEXT = load_kb()
 
 SYSTEM_PROMPT = (
     "You are a friendly, knowledgeable AI assistant representing Yihone Chu. "
@@ -68,13 +98,21 @@ SYSTEM_PROMPT = (
     "TONE: Natural, warm, professional. Like a knowledgeable friend explaining in depth.\n\n"
 
     # ── KB ─────────────────────────────────────────────────────────────────
-    f"## Knowledge Base\n\n{load_kb()}"
+    f"## Knowledge Base\n\n{KB_TEXT}"
 )
 
 
 def is_related_to_yihone(question: str) -> bool:
     """Block clearly off-topic questions; let everything else through to the model."""
     q = question.lower().strip()
+
+    # Allow first — "Who is Yihone?" must not be caught by the "who is " block below.
+    allow = ["yihone", "yichu", "your portfolio", "your website",
+             "about you", "you built", "you work", "your projects",
+             "your skills", "your experience", "contact you",
+             "reach you", "get in touch", "your background"]
+    if any(p in q for p in allow):
+        return True
 
     # Hard block: math, calculators, weather, definitions, unrelated general knowledge
     off_topic = [
@@ -85,14 +123,6 @@ def is_related_to_yihone(question: str) -> bool:
     ]
     if any(p in q for p in off_topic):
         return False
-
-    # Allow if it mentions Yihone or portfolio-adjacent topics
-    allow = ["yihone", "yichu", "your portfolio", "your website",
-             "about you", "you built", "you work", "your projects",
-             "your skills", "your experience", "contact you",
-             "reach you", "get in touch", "your background"]
-    if any(p in q for p in allow):
-        return True
 
     # Default: let the model decide (generous — better UX than blocking valid questions)
     return True
@@ -116,20 +146,24 @@ class ChatResponse(BaseModel):
 
 # ── Routes ───────────────────────────────────────────────────────────────────
 @app.post("/api/chat", response_model=ChatResponse)
-async def chat(req: ChatRequest):
+async def chat(req: ChatRequest, request: Request):
     if not MINIMAX_API_KEY:
         raise HTTPException(status_code=500, detail="MiniMax API key not configured")
 
-    if not req.question.strip():
-        raise HTTPException(status_code=400, detail="Question cannot be empty")
+    rate_limit(request)
 
-    if not is_related_to_yihone(req.question):
-        import random
+    question = req.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Question cannot be empty")
+    if len(question) > 1000:
+        raise HTTPException(status_code=400, detail="Question is too long (1000 characters max)")
+
+    if not is_related_to_yihone(question):
         return ChatResponse(answer=random.choice(DECLINE_RESPONSES))
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user",   "content": req.question},
+        {"role": "user",   "content": question},
     ]
 
     payload = {
@@ -144,7 +178,7 @@ async def chat(req: ChatRequest):
         "Content-Type": "application/json",
     }
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with httpx.AsyncClient(timeout=60.0) as client:
         resp = await client.post(
             f"{MINIMAX_BASE_URL}/chat/completions",
             headers=headers,
@@ -152,7 +186,11 @@ async def chat(req: ChatRequest):
         )
 
     if resp.status_code != 200:
-        raise HTTPException(status_code=resp.status_code, detail=resp.text)
+        # Surface the upstream status without echoing the key or the whole body.
+        raise HTTPException(
+            status_code=502,
+            detail=f"MiniMax returned {resp.status_code}: {resp.text[:300]}",
+        )
 
     data = resp.json()
     choice = data["choices"][0]
@@ -163,9 +201,16 @@ async def chat(req: ChatRequest):
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "kb_files": len(list(WORKSPACE_KB.glob("*.md")))}
+    return {
+        "status": "ok",
+        "kb_dir": str(KB_DIR),
+        "kb_files": len(list(KB_DIR.glob("*.md"))),
+        "kb_chars": len(KB_TEXT),
+        "model": MINIMAX_MODEL,
+        "key_configured": bool(MINIMAX_API_KEY),
+    }
 
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=7860)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "7860")))
