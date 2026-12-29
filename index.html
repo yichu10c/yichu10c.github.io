@@ -910,18 +910,19 @@
           <h1 class="hero-name">Yihone Chu</h1>
           <p class="hero-title">Production backend, AI systems, and <span class="accent">full-stack web apps</span></p>
           <p class="hero-desc">
-            Software engineer at Nationwide Insurance — building and owning production backend systems
-            handling real financial workloads. I work across the full stack: FastAPI microservices,
-            async job processing, PostgreSQL at scale, and AI-powered features serving thousands of users.
+            Software engineer at Nationwide Insurance — I own backend systems and mobile features
+            for retirement plans, including the Secure Act Roth 2.0 rollout from database design
+            through Java APIs to the mobile UI. Alongside that I build AI services in Python and
+            FastAPI at ProCircle.ai and contribute to the open-source OpenClaw agent framework.
           </p>
           <div class="hero-tags">
+            <span class="tag">Java</span>
             <span class="tag">Python</span>
             <span class="tag">FastAPI</span>
-            <span class="tag">PostgreSQL</span>
+            <span class="tag">Angular</span>
+            <span class="tag">Oracle SQL</span>
             <span class="tag">AWS</span>
-            <span class="tag">Docker</span>
-            <span class="tag">OpenAI</span>
-            <span class="tag">Celery</span>
+            <span class="tag">Kubernetes</span>
           </div>
           <div class="hero-actions">
             <a href="#projects" class="btn btn-primary">View Projects</a>
@@ -996,6 +997,7 @@
     </div>
             <div class="avatar-name">Yihone Chu</div>
             <div class="avatar-role">Software Engineer @ Nationwide Insurance</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Columbus, OH · B.S. CIS, Ohio State</div>
             <div class="avatar-links">
               <a href="https://www.linkedin.com/in/yihone/" target="_blank" class="linkedin">
                 <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
@@ -1008,27 +1010,33 @@
             </div>
             <p style="margin-top:14px;font-size:0.75rem;color:var(--text-muted);">🧠 AI companion included</p>
           </div>
-          <!-- GitHub contribution graph -->
-          <div style="margin-top:20px;background:#0d1117;border-radius:10px;padding:16px;border:1px solid #21262d;">
-            <p style="font-size:0.7rem;font-weight:600;color:#8b949e;margin-bottom:10px;font-family:'JetBrains Mono',monospace;">yichu10c / 52 weeks of code</p>
-            <div id="gh-graph" style="display:flex;gap:3px;flex-wrap:wrap;max-width:232px;"></div>
-            <p style="font-size:0.65rem;color:#484f58;margin-top:8px;font-family:'JetBrains Mono',monospace;">Open source · Built with 🧠 by Opus</p>
-          </div>
         </div>
         <div class="about-content">
           <p class="section-label">About</p>
-          <h2>Software engineer building AI-powered systems at scale</h2>
+          <h2>Production backend systems, mobile features, and AI services</h2>
           <p class="about-text">
-            I'm a software engineer at <strong>Nationwide Insurance</strong>, where I work on backend
-            systems powering real-world financial products. I specialize in Python, FastAPI,
-            and PostgreSQL — building APIs that handle heavy loads, background tasks with Celery,
-            and integrating AI features into production systems.
+            I'm a software engineer at <strong>Nationwide Insurance</strong>, working on the mobile
+            app's retirement-plans features in a codebase with 300+ contributors. I led the
+            <strong>Secure Act Roth 2.0</strong> initiative end to end — database design, Java
+            backend APIs and the mobile UI — so participants can manage Roth contributions in the
+            app. Day to day I build high-throughput Java APIs, manage Oracle SQL schema evolution
+            to cut query latency, resolve production issues, and coordinate releases across 300+
+            engineers.
           </p>
           <p class="about-text">
- Outside of work, I'm building on my own projects — exploring AI agent frameworks, contributing to open source, and building tools that automate my own workflow. I'm particularly interested in the intersection of AI and practical software — building things like resume parsers, job-matching engines, and intelligent automation.
+            Alongside that I'm an AI engineer at <strong>ProCircle.ai</strong>, where I built a
+            FastAPI resume-tailoring service that uses the GPT-4 API to extract and analyse
+            documents from AWS S3 for candidate-to-job matching, with SQLAlchemy models, Alembic
+            migrations and uptime monitoring. I also contribute to the open-source
+            <strong>OpenClaw</strong> agent framework — merged patches across the CLI doctor tool,
+            webchat UI, controller event handling and health probes — and run my own agent, Opus,
+            24/7 on AWS.
           </p>
           <p class="about-text">
-            This site deploys to GitHub Pages on every push, and the chat above runs on a Cloudflare Worker I built — it holds the model key as a secret and answers from my knowledge base.
+            I hold a B.S. in Computer Information Science from <strong>The Ohio State
+            University</strong> (2021–2025) and I'm based in Columbus, Ohio. This site deploys to
+            GitHub Pages on every push, and the chat above runs on a Cloudflare Worker I built —
+            it holds the model key as a secret and answers from my knowledge base.
           </p>
         </div>
       </div>
@@ -1049,18 +1057,20 @@
             <div class="skill-icon blue">⚡</div>
             <div>
               <div class="skill-name">Languages</div>
-              <div class="skill-sub">Python · Java · SQL · Go</div>
+              <div class="skill-sub">Java · Python · SQL · TypeScript</div>
             </div>
           </div>
           <p style="color:var(--text-secondary);font-size:0.875rem;line-height:1.6;">
-            Primary production languages. Python for AI/ML and FastAPI backends,
-            Java for enterprise Angular backends, Go for high-performance APIs.
+            Java and Python carry most of my production work — Java for enterprise backends
+            and Angular front ends at Nationwide, Python for AI services and FastAPI. Also Go,
+            C/C++/C#, Dart, Ruby, JavaScript and x86 Assembly.
           </p>
           <div class="skill-tags">
-            <span class="skill-tag">Python</span>
             <span class="skill-tag">Java</span>
-            <span class="skill-tag">Go</span>
+            <span class="skill-tag">Python</span>
             <span class="skill-tag">SQL</span>
+            <span class="skill-tag">TypeScript</span>
+            <span class="skill-tag">Go</span>
           </div>
         </div>
         <div class="skill-card">
@@ -1072,8 +1082,9 @@
             </div>
           </div>
           <p style="color:var(--text-secondary);font-size:0.875rem;line-height:1.6;">
-            Cloud infrastructure on AWS and GCP. Container orchestration with Kubernetes
-            and Rancher. CI/CD automation via GitHub Actions and Jenkins.
+            Cloud infrastructure on AWS and GCP. Container orchestration with Kubernetes,
+            Docker and Rancher. CI/CD with GitHub Actions, Jenkins and Harness; observability
+            with New Relic; API management with Apigee.
           </p>
           <div class="skill-tags">
             <span class="skill-tag">AWS</span>
@@ -1091,13 +1102,15 @@
             </div>
           </div>
           <p style="color:var(--text-secondary);font-size:0.875rem;line-height:1.6;">
-            GPT-4 integration for production AI features. RAG systems, vector embeddings,
-            ORM design with SQLAlchemy/Alembic, and PostgreSQL optimization.
+            GPT-4 in production features — document extraction from S3, resume tailoring,
+            test-quality analysis. RAG systems and vector embeddings, ORM design with
+            SQLAlchemy/Alembic, and tuning across PostgreSQL and Oracle SQL.
           </p>
           <div class="skill-tags">
             <span class="skill-tag">OpenAI GPT-4</span>
             <span class="skill-tag">SQLAlchemy</span>
             <span class="skill-tag">Alembic</span>
+            <span class="skill-tag">LangChain</span>
           </div>
         </div>
       </div>
@@ -1147,16 +1160,18 @@
           <div class="project-badge active">● In Progress</div>
           <h3 class="project-name">SlabTicker</h3>
           <p class="project-desc">
-            AI-powered sports card portfolio tracker. Photograph any graded or raw sports card
-            and instantly add it to a real-time portfolio with live market valuations — 
-            Bloomberg Terminal meets Pokémon Grading.
+            Cross-platform sports card portfolio tracker for iOS and Android. Computer-vision
+            card scanning with TFLite and Core ML, a real-time valuation dashboard, and a FastAPI
+            backend on PostgreSQL and Redis with OAuth 2.0/JWT auth — plus a cross-listing engine
+            that pushes listings to external marketplaces.
           </p>
           <div class="project-tech">
             <span>React Native</span>
             <span>Expo</span>
             <span>FastAPI</span>
             <span>PostgreSQL</span>
-            <span>Computer Vision</span>
+            <span>Redis</span>
+            <span>TFLite / Core ML</span>
           </div>
           <div class="project-links">
             <span class="project-link muted">Private repository</span>
@@ -1166,11 +1181,13 @@
           <div class="project-top">
             <div class="project-icon blue">🔗</div>
           </div>
-          <div class="project-badge active">● Side Project</div>
+          <div class="project-badge live">● Production</div>
           <h3 class="project-name">Procircle Backend API</h3>
           <p class="project-desc">
-            Full-stack backend for a production job-matching platform. AI-powered resume parsing
-            with OpenAI, candidate ranking, and async job matching — processing thousands of requests daily.
+            Backend for a production job-matching platform, plus the AI resume-tailoring service
+            I built there: FastAPI with the GPT-4 API extracting and analysing documents from AWS
+            S3 for candidate-to-job matching, SQLAlchemy models with Alembic migrations, and async
+            job matching processing thousands of requests daily.
           </p>
           <div class="project-tech">
             <span>FastAPI</span>
@@ -1193,13 +1210,15 @@
           <div class="project-badge live">● Live</div>
           <h3 class="project-name">yichu10c.github.io</h3>
           <p class="project-desc">
-            This portfolio site — a clean, professional landing page showcasing
-            projects, skills, and work. Built with pure HTML/CSS, deployed via GitHub Actions.
+            This site — plain HTML and CSS, deployed to GitHub Pages on every push. The chat
+            above runs on a Cloudflare Worker I built that holds the model key as a secret and
+            answers from my knowledge base.
           </p>
           <div class="project-tech">
             <span>HTML</span>
             <span>CSS</span>
             <span>GitHub Pages</span>
+            <span>Cloudflare Workers</span>
           </div>
           <div class="project-links">
             <a class="project-link" href="https://yichu10c.github.io" target="_blank" rel="noopener">
@@ -1219,15 +1238,17 @@
           <div class="project-badge active">● Running</div>
           <h3 class="project-name">OpenClaw Agent Workspace</h3>
           <p class="project-desc">
-            Self-hosted AI agent platform — 24/7 autonomous operation with custom skills,
-            long-term memory, browser automation, and CI/CD deployment pipeline.
+            My self-hosted agent, Opus — running 24/7 on AWS EC2 with automated restarts and a
+            GitHub-synced workspace. Discord, GitHub CLI, email over IMAP/SMTP, browser automation
+            and tmux control, with cron jobs for heartbeat monitoring, memory cleanup and
+            versioned backups.
           </p>
           <div class="project-tech">
             <span>OpenClaw</span>
             <span>Python</span>
-            <span>AWS</span>
-            <span>VNC</span>
-            <span>XFCE</span>
+            <span>AWS EC2</span>
+            <span>n8n</span>
+            <span>Composio</span>
           </div>
           <div class="project-links">
             <span class="project-link muted">Private repository</span>
@@ -1433,30 +1454,6 @@
       if (el) el.textContent = value;
     }
 
-    function buildHeatmap(days) {
-      const container = document.getElementById('gh-graph');
-      if (!container) return;
-      container.innerHTML = '';
-      const levels = ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'];
-      const sorted = days.slice().sort((a, b) => a.date.localeCompare(b.date));
-      for (let i = 0; i < sorted.length; i += 7) {
-        const week = document.createElement('div');
-        week.style.display = 'flex';
-        week.style.flexDirection = 'column';
-        week.style.gap = '3px';
-        for (const d of sorted.slice(i, i + 7)) {
-          const cell = document.createElement('div');
-          cell.style.width = '11px';
-          cell.style.height = '11px';
-          cell.style.borderRadius = '2px';
-          cell.style.background = levels[Math.min(4, Math.max(0, d.level))];
-          cell.title = d.date;
-          week.appendChild(cell);
-        }
-        container.appendChild(week);
-      }
-    }
-
     async function loadStats() {
       try {
         const res = await fetch(WORKER_BASE + '/api/stats');
@@ -1469,7 +1466,6 @@
         setText('term-repos', data.user.public_repos);
         setText('term-followers', data.user.followers);
         setText('term-following', data.user.following);
-        buildHeatmap(data.contributions.days || []);
         const cap = document.getElementById('stats-caption');
         if (cap) {
           cap.textContent = data.stale
