@@ -91,6 +91,24 @@ console.log("live MiniMax calls");
 }
 
 console.log("");
+console.log("live GitHub stats");
+{
+  const r = await call(null, { method: "GET", path: "/api/stats" });
+  const b = r.body || {};
+  check("GET /api/stats -> 200", r.status === 200, `status=${r.status}`);
+  check("has user counts", typeof b.user?.public_repos === "number", `repos=${b.user?.public_repos} followers=${b.user?.followers}`);
+  check("has real star total", typeof b.stars === "number", `stars=${b.stars}`);
+  check("contribution days parsed", (b.contributions?.days?.length || 0) > 300, `days=${b.contributions?.days?.length}`);
+  check("contribution total parsed", typeof b.contributions?.total === "number", `total=${b.contributions?.total}`);
+  const first = b.contributions?.days?.[0];
+  check("day shape is {date, level}", first && /^\d{4}-\d{2}-\d{2}$/.test(first.date) && first.level >= 0 && first.level <= 4,
+        JSON.stringify(first));
+  check("browser cache capped at a minute", /max-age=60/.test(r.headers.get("Cache-Control") || ""), r.headers.get("Cache-Control"));
+  const r2 = await call(null, { method: "GET", path: "/api/stats" });
+  check("second call served from Worker cache", r2.body?.fetched_at === b.fetched_at, `fetched_at=${r2.body?.fetched_at}`);
+}
+
+console.log("");
 console.log("rate limit");
 {
   const codes = [];

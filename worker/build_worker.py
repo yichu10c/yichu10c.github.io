@@ -1,4 +1,4 @@
-"""Embed the KB into worker.template.js -> worker.js.
+"""Embed the KB and the stats snapshot into worker.template.js -> worker.js.
 
 Usage: python build_worker.py <kb_dir> <template.js> <out.js>
 """
@@ -28,18 +28,25 @@ def main() -> int:
         return 1
 
     template = template_path.read_text(encoding="utf-8")
-    if "__KB_JSON__" not in template:
-        print("ERROR: __KB_JSON__ placeholder missing from template")
-        return 1
+    for marker in ("__KB_JSON__", "__STATS_SNAPSHOT__"):
+        if marker not in template:
+            print(f"ERROR: {marker} placeholder missing from template")
+            return 1
+
+    snapshot_path = template_path.parent / "stats_snapshot.json"
+    snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
 
     out = template.replace("__KB_JSON__", json.dumps(kb, ensure_ascii=False))
+    out = out.replace("__STATS_SNAPSHOT__", json.dumps(snapshot, ensure_ascii=False))
     out_path.write_text(out, encoding="utf-8")
 
     print(f"kb_dir:      {kb_dir}")
     print(f"kb files:    {len([p for p in PRIORITY if (kb_dir / p).exists()])}")
     print(f"kb chars:    {len(kb)}")
+    print(f"snapshot:    repos={snapshot['user']['public_repos']} stars={snapshot['stars']} "
+          f"contrib={snapshot['contributions']['total']} days={len(snapshot['contributions']['days'])}")
     print(f"wrote:       {out_path} ({out_path.stat().st_size} bytes)")
-    print(f"placeholder gone: {'__KB_JSON__' not in out}")
+    print(f"placeholders gone: {'__KB_JSON__' not in out and '__STATS_SNAPSHOT__' not in out}")
     return 0
 
 

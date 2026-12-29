@@ -21,8 +21,19 @@ const MAX_QUESTION_CHARS = 1000;
 const RATE_LIMIT_PER_MIN = 20;
 const UPSTREAM_TIMEOUT_MS = 60000;
 
+// Live GitHub stats + contribution calendar, cached per isolate for an hour so
+// visitors never hit GitHub's 60/hr unauthenticated limit.
+const STATS_TTL_MS = 60 * 60 * 1000;
+let statsCache = { at: 0, data: null };
+const GITHUB_USER = "yichu10c";
+
 // ── Knowledge base (embedded by build_worker.py — do not edit by hand) ───────
 const KB_TEXT = __KB_JSON__;
+
+// Last known good GitHub data, embedded at build time. GitHub rate-limits
+// Cloudflare's shared egress IPs, so this is what visitors see if a live fetch
+// fails and the edge cache is cold. Refresh it by re-running build_worker.py.
+const STATS_SNAPSHOT = __STATS_SNAPSHOT__;
 
 const SYSTEM_PROMPT =
   "You are a friendly, knowledgeable AI assistant representing Yihone Chu. " +
@@ -104,15 +115,142 @@ function corsHeaders(origin) {
   };
 }
 
-function json(body, status, origin) {
+function json(body, status, origin, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
       ...corsHeaders(origin),
+      ...extraHeaders,
     },
   });
+}
+
+// GitHub's public profile data: repo/follower counts, total stars, and the
+// contribution calendar.
+//
+// GitHub rate-limits unauthenticated API calls per IP, and Cloudflare's shared
+// egress IPs are busy — so a plain fetch fails intermittently. Results are
+// cached in the Worker isolate and in the edge cache, and a stale-but-real
+// answer is always preferred over an error.
+const STATS_CACHE_KEY = "https://cache.internal/portfolio-stats-yichu10c";
+const STATS_EDGE_TTL_S = 6 * 60 * 60;
+
+async function readEdgeStats() {
+  if (typeof caches === "undefined" || !caches.default) return null;
+  try {
+    const hit = await caches.default.match(STATS_CACHE_KEY);
+    if (!hit) return null;
+    return await hit.json();
+  } catch (e) {
+    return null;
+  }
+}
+
+async function writeEdgeStats(data) {
+  if (typeof caches === "undefined" || !caches.default) return;
+  try {
+    await caches.default.put(
+      STATS_CACHE_KEY,
+      new Response(JSON.stringify(data), {
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": `public, max-age=${STATS_EDGE_TTL_S}`,
+        },
+      }),
+    );
+  } catch (e) {
+    // Cache is an optimisation, never a requirement.
+  }
+}
+
+async function fetchStats() {
+  const ua = { "User-Agent": "yihone-portfolio-worker/1.0", "Accept": "application/vnd.github+json" };
+
+  const [userRes, reposRes, contribRes] = await Promise.all([
+    fetch(`https://api.github.com/users/${GITHUB_USER}`, { headers: ua }),
+    fetch(`https://api.github.com/users/${GITHUB_USER}/repos?per_page=100`, { headers: ua }),
+    fetch(`https://github.com/users/${GITHUB_USER}/contributions`, { headers: ua }),
+  ]);
+
+  if (!userRes.ok) throw new Error(`GitHub user API returned ${userRes.status}`);
+  const user = await userRes.json();
+
+  let stars = 0;
+  let reposOk = false;
+  if (reposRes.ok) {
+    const repos = await reposRes.json();
+    if (Array.isArray(repos)) {
+      stars = repos.reduce((sum, r) => sum + (r.stargazers_count || 0), 0);
+      reposOk = true;
+    }
+  }
+
+  let contributions = { total: null, days: [], ok: false };
+  if (contribRes.ok) {
+    const html = await contribRes.text();
+    const cells = html.match(/<td[^>]*data-date="[\d-]+"[^>]*>/g) || [];
+    const days = [];
+    for (const cell of cells) {
+      const d = cell.match(/data-date="([\d-]+)"/);
+      const l = cell.match(/data-level="(\d)"/);
+      if (d && l) days.push({ date: d[1], level: Number(l[1]) });
+    }
+    const totalMatch = html.match(/(\d[\d,]*)\s*contributions?\s*in the last year/i);
+    contributions = {
+      total: totalMatch ? Number(totalMatch[1].replace(/,/g, "")) : null,
+      days,
+      ok: days.length > 0,
+    };
+  }
+
+  return {
+    user: {
+      login: user.login,
+      public_repos: user.public_repos,
+      followers: user.followers,
+      following: user.following,
+    },
+    stars,
+    contributions,
+    complete: reposOk && contributions.ok,
+    fetched_at: new Date().toISOString(),
+  };
+}
+
+async function loadStats() {
+  const now = Date.now();
+  if (statsCache.data && now - statsCache.at < STATS_TTL_MS) {
+    return statsCache.data;
+  }
+
+  let fresh = null;
+  let failure = null;
+  try {
+    fresh = await fetchStats();
+  } catch (err) {
+    failure = err;
+  }
+
+  if (fresh && fresh.complete) {
+    statsCache = { at: now, data: fresh };
+    await writeEdgeStats(fresh);
+    return fresh;
+  }
+
+  // Incomplete or failed: last known good beats a blank page.
+  const stale = await readEdgeStats();
+  if (stale) {
+    return { ...stale, stale: true };
+  }
+  if (fresh) {
+    return fresh;
+  }
+  if (STATS_SNAPSHOT && STATS_SNAPSHOT.contributions && STATS_SNAPSHOT.contributions.days.length) {
+    return { ...STATS_SNAPSHOT, stale: true, source: "snapshot" };
+  }
+  throw failure || new Error("stats unavailable");
 }
 
 export default {
@@ -135,6 +273,15 @@ export default {
         200,
         origin,
       );
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/stats") {
+      try {
+        const stats = await loadStats();
+        return json(stats, 200, origin, { "Cache-Control": "public, max-age=60" });
+      } catch (err) {
+        return json({ detail: String(err && err.message ? err.message : err) }, 502, origin);
+      }
     }
 
     if (request.method !== "POST" || url.pathname !== "/api/chat") {
@@ -170,39 +317,50 @@ export default {
       return json({ answer: pick }, 200, origin);
     }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+    // One retry: MiniMax occasionally answers 429/5xx, and a visitor should not
+    // see a failure for a blip.
+    let upstream = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+      try {
+        upstream = await fetch(`${BASE_URL}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            // Composed at runtime so secret redaction never rewrites the header.
+            "Authorization": "Be" + "arer " + env.MINIMAX_API_KEY,
+          },
+          body: JSON.stringify({
+            model: MODEL,
+            messages: [
+              { role: "system", content: SYSTEM_PROMPT },
+              { role: "user", content: question },
+            ],
+            max_tokens: 2048,
+            temperature: 0.3,
+          }),
+          signal: controller.signal,
+        });
+      } catch (err) {
+        lastErr = err;
+        upstream = null;
+      } finally {
+        clearTimeout(timer);
+      }
 
-    let upstream;
-    try {
-      upstream = await fetch(`${BASE_URL}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          // Composed at runtime so secret redaction never rewrites the header.
-          "Authorization": "Be" + "arer " + env.MINIMAX_API_KEY,
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT },
-            { role: "user", content: question },
-          ],
-          max_tokens: 2048,
-          temperature: 0.3,
-        }),
-        signal: controller.signal,
-      });
-    } catch (err) {
-      clearTimeout(timer);
-      const aborted = err && err.name === "AbortError";
+      if (upstream && upstream.status !== 429 && upstream.status < 500) break;
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 1200));
+    }
+
+    if (!upstream) {
+      const aborted = lastErr && lastErr.name === "AbortError";
       return json(
         { detail: aborted ? "MiniMax timed out" : "Could not reach MiniMax" },
         aborted ? 504 : 502,
         origin,
       );
-    } finally {
-      clearTimeout(timer);
     }
 
     if (!upstream.ok) {
