@@ -93,6 +93,18 @@
 
     .nav-actions { display: flex; gap: 8px; align-items: center; }
 
+    .nav-toggle {
+      display: none;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--text);
+    }
+
     /* Buttons */
     .btn {
       display: inline-flex;
@@ -521,6 +533,8 @@
       border: 1px solid #bfdbfe;
     }
 
+    .project-link.muted { color: var(--text-muted); cursor: default; }
+
     .project-badge.planned {
       background: var(--bg-subtle);
       color: var(--text-muted);
@@ -843,7 +857,20 @@
     @media (max-width: 768px) {
       .container, .container-narrow { padding: 0 20px; }
       nav { padding: 0 20px; }
-      .nav-links { display: none; }
+      .nav-toggle { display: block; }
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: 64px;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px 20px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-links.open { display: flex; }
       .about-grid { grid-template-columns: 1fr; gap: 32px; }
       .about-avatar { position: static; }
       .skills-grid { grid-template-columns: 1fr; }
@@ -859,12 +886,13 @@
   <!-- Navigation -->
   <nav>
     <div class="nav-logo">Yihone Chu</div>
-    <ul class="nav-links">
+    <ul class="nav-links" id="nav-links">
       <li><a href="#about">About</a></li>
       <li><a href="#skills">Skills</a></li>
       <li><a href="#projects">Projects</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
     <div class="nav-actions">
       <a href="https://github.com/yichu10c" target="_blank" class="btn btn-ghost">
         <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
@@ -914,9 +942,9 @@
               <div class="terminal-line"><span class="t-dim">$</span> <span class="t-command">curl -s api.github.com/users/yichu10c | jq .</span></div>
               <div class="terminal-line t-output">{</div>
               <div class="terminal-line t-output">  <span class="t-key">"login"</span>: <span class="t-string">"yichu10c"</span>,</div>
-              <div class="terminal-line t-output">  <span class="t-key">"public_repos"</span>: <span class="t-num">10</span>,</div>
-              <div class="terminal-line t-output">  <span class="t-key">"followers"</span>: <span class="t-num">5</span>,</div>
-              <div class="terminal-line t-output">  <span class="t-key">"following"</span>: <span class="t-num">3</span></div>
+              <div class="terminal-line t-output">  <span class="t-key">"public_repos"</span>: <span class="t-num" id="term-repos">4</span>,</div>
+              <div class="terminal-line t-output">  <span class="t-key">"followers"</span>: <span class="t-num" id="term-followers">0</span>,</div>
+              <div class="terminal-line t-output">  <span class="t-key">"following"</span>: <span class="t-num" id="term-following">0</span></div>
               <div class="terminal-line t-output">}</div>
               <div class="terminal-line"><span class="t-dim">$</span> <span class="t-command cursor">_</span></div>
             </div>
@@ -1000,7 +1028,7 @@
  Outside of work, I'm building on my own projects — exploring AI agent frameworks, contributing to open source, and building tools that automate my own workflow. I'm particularly interested in the intersection of AI and practical software — building things like resume parsers, job-matching engines, and intelligent automation.
           </p>
           <p class="about-text">
-            This portfolio is self-hosted on AWS with automated CI/CD deployment pipelines, managed by an AI agent I built and configured myself.
+            This site deploys to GitHub Pages on every push, and the chat above runs on a Cloudflare Worker I built — it holds the model key as a secret and answers from my knowledge base.
           </p>
         </div>
       </div>
@@ -1093,8 +1121,8 @@
         </div>
         <div class="live-stat-divider"></div>
         <div class="live-stat">
-          <div class="live-stat-num" id="stat-commits">—</div>
-          <div class="live-stat-label">Total commits</div>
+          <div class="live-stat-num" id="stat-contributions">—</div>
+          <div class="live-stat-label">Contributions (1 yr)</div>
         </div>
         <div class="live-stat-divider"></div>
         <div class="live-stat">
@@ -1106,13 +1134,13 @@
           <div class="live-stat-num" id="stat-followers">—</div>
           <div class="live-stat-label">Followers</div>
         </div>
-        <div class="live-stat-refresh">
-          Updated via GitHub API
+        <div class="live-stat-refresh" id="stats-caption">
+          Live via GitHub
         </div>
       </div>
 
       <div class="projects-grid">
-        <a href="https://github.com/yichu10c/SlabTicker" target="_blank" class="project-card">
+        <div class="project-card">
           <div class="project-top">
             <div class="project-icon blue">🏀</div>
           </div>
@@ -1131,13 +1159,10 @@
             <span>Computer Vision</span>
           </div>
           <div class="project-links">
-            <span class="project-link" href="https://github.com/yichu10c/SlabTicker" target="_blank">
-              <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-              Source
-            </span>
+            <span class="project-link muted">Private repository</span>
           </div>
-        </a>
-        <a href="https://procircle.ai" target="_blank" class="project-card">
+        </div>
+        <div class="project-card">
           <div class="project-top">
             <div class="project-icon blue">🔗</div>
           </div>
@@ -1155,13 +1180,13 @@
             <span>AWS</span>
           </div>
           <div class="project-links">
-            <span class="project-link" href="https://procircle.ai" target="_blank">
+            <a class="project-link" href="https://procircle.ai" target="_blank" rel="noopener">
               <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
               procircle.ai
-            </span>
+            </a>
           </div>
-        </a>
-        <a href="https://yichu10c.github.io" target="_blank" class="project-card">
+        </div>
+        <div class="project-card">
           <div class="project-top">
             <div class="project-icon green">🌐</div>
           </div>
@@ -1177,17 +1202,17 @@
             <span>GitHub Pages</span>
           </div>
           <div class="project-links">
-            <span class="project-link" href="https://yichu10c.github.io" target="_blank">
+            <a class="project-link" href="https://yichu10c.github.io" target="_blank" rel="noopener">
               <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
               Live Site
-            </span>
-            <span class="project-link" href="https://github.com/yichu10c/yihone-portfolio" target="_blank">
+            </a>
+            <a class="project-link" href="https://github.com/yichu10c/yichu10c.github.io" target="_blank" rel="noopener">
               <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
               Source
-            </span>
+            </a>
           </div>
-        </a>
-        <a href="https://github.com/yichu10c/openclaw-workspace" target="_blank" class="project-card">
+        </div>
+        <div class="project-card">
           <div class="project-top">
             <div class="project-icon blue">🤖</div>
           </div>
@@ -1205,12 +1230,9 @@
             <span>XFCE</span>
           </div>
           <div class="project-links">
-            <span class="project-link" href="https://github.com/yichu10c/openclaw-workspace" target="_blank">
-              <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-              Source
-            </span>
+            <span class="project-link muted">Private repository</span>
           </div>
-        </a>
+        </div>
         <div class="project-card">
           <div class="project-top">
             <div class="project-icon green">🖱️</div>
@@ -1229,10 +1251,56 @@
             <span>PyInstaller</span>
           </div>
           <div class="project-links">
-            <a href="https://github.com/yichu10c/auto-clicker" target="_blank" class="project-link">
+            <a href="https://github.com/yichu10c/auto-clicker/releases/download/v1.0/AutoClicker.exe" target="_blank" rel="noopener" class="project-link">
+              <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Download .exe (10 MB)
+            </a>
+            <a href="https://github.com/yichu10c/auto-clicker" target="_blank" rel="noopener" class="project-link">
               <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
               Source
             </a>
+          </div>
+        </div>
+        <div class="project-card">
+          <div class="project-top">
+            <div class="project-icon green">🏥</div>
+          </div>
+          <div class="project-badge active">● Built</div>
+          <h3 class="project-name">MediScan</h3>
+          <p class="project-desc">
+            Cross-platform healthcare waste management app. Real-time barcode scanning with
+            Firebase, plus an AWS Rekognition proof of concept for computer-vision sorting.
+          </p>
+          <div class="project-tech">
+            <span>Flutter</span>
+            <span>Dart</span>
+            <span>Firebase</span>
+            <span>AWS Rekognition</span>
+          </div>
+          <div class="project-links">
+            <span class="project-link muted">Private repository</span>
+          </div>
+        </div>
+        <div class="project-card">
+          <div class="project-top">
+            <div class="project-icon blue">📊</div>
+          </div>
+          <div class="project-badge active">● Built</div>
+          <h3 class="project-name">MatchMatic</h3>
+          <p class="project-desc">
+            AI-driven test optimization platform. Combines JMeter, Selenium and New Relic
+            metrics — response times, error rates, CPU and memory — into GPT-powered
+            testing recommendations.
+          </p>
+          <div class="project-tech">
+            <span>Python</span>
+            <span>JMeter</span>
+            <span>Selenium</span>
+            <span>New Relic</span>
+            <span>GPT</span>
+          </div>
+          <div class="project-links">
+            <span class="project-link muted">Private repository</span>
           </div>
         </div>
       </div>
@@ -1297,6 +1365,10 @@
               Send Message →
             </button>
           </form>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin-top:12px;line-height:1.5;">
+            This opens your email app with the message ready to send. Prefer plain email?
+            <a href="mailto:yichu10c@gmail.com" style="color:var(--accent);text-decoration:none;">yichu10c@gmail.com</a>
+          </p>
         </div>
       </div>
     </div>
@@ -1305,7 +1377,7 @@
   <!-- Footer -->
   <footer>
     <p class="footer-text">
-      Designed & Built by <span class="accent">Yihone Chu</span> · 2024 ·
+      Designed & Built by <span class="accent">Yihone Chu</span> · 2026 ·
       <a href="https://github.com/yichu10c" target="_blank" style="color:var(--accent);text-decoration:none;">@yichu10c</a>
     </p>
   </footer>
@@ -1320,65 +1392,95 @@
       });
     });
 
-    // Form handler
+    // Mobile menu
+    const navToggle = document.getElementById('nav-toggle');
+    const navLinks = document.getElementById('nav-links');
+    if (navToggle && navLinks) {
+      navToggle.addEventListener('click', () => {
+        const open = navLinks.classList.toggle('open');
+        navToggle.setAttribute('aria-expanded', String(open));
+      });
+      navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        navLinks.classList.remove('open');
+        navToggle.setAttribute('aria-expanded', 'false');
+      }));
+    }
+
+    // Contact form — hands the message to the visitor's email client
     function handleSubmit(e) {
       e.preventDefault();
-      const btn = e.target.querySelector('button[type=submit]');
-      btn.textContent = 'Sent! ✓';
-      btn.style.background = '#16a34a';
+      const f = e.target;
+      const name = f.querySelector('input[type="text"]').value.trim();
+      const email = f.querySelector('input[type="email"]').value.trim();
+      const message = f.querySelector('textarea').value.trim();
+      const subject = encodeURIComponent('Portfolio message from ' + name);
+      const body = encodeURIComponent(message + '\n\n— ' + name + ' (' + email + ')');
+      const btn = f.querySelector('button[type=submit]');
+      btn.textContent = 'Opening your email app…';
+      window.location.href = 'mailto:yichu10c@gmail.com?subject=' + subject + '&body=' + body;
       setTimeout(() => {
         btn.textContent = 'Send Message →';
-        btn.style.background = '';
-        e.target.reset();
+        f.reset();
       }, 2500);
     }
 
-    // GitHub live stats
-    async function loadGitHubStats() {
-      try {
-        const res = await fetch('https://api.github.com/users/yichu10c');
-        if (!res.ok) throw new Error('GitHub API limit');
-        const data = await res.json();
-        document.getElementById('stat-repos').textContent = data.public_repos || '—';
-        document.getElementById('stat-followers').textContent = data.followers || '—';
-        // Stars require additional API call, show total as placeholder
-        document.getElementById('stat-stars').textContent = data.public_repos ? data.public_repos + '+' : '—';
-        document.getElementById('stat-commits').textContent = '100+';
-      } catch (e) {
-        // GitHub unauthenticated limit is 60/hr — show dashes silently
-        document.getElementById('stat-repos').textContent = '10+';
-        document.getElementById('stat-commits').textContent = '100+';
-        document.getElementById('stat-stars').textContent = '—';
-        document.getElementById('stat-followers').textContent = '5+';
-      }
-    }
-    loadGitHubStats();
+    // Live stats + contribution calendar, served by the Cloudflare Worker so
+    // visitors never hit GitHub's unauthenticated rate limit.
+    const WORKER_BASE = 'https://yihone-portfolio-chat.yichu10c.workers.dev';
 
-    // GitHub-style contribution heatmap
-    function buildHeatmap() {
+    function setText(id, value) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    }
+
+    function buildHeatmap(days) {
       const container = document.getElementById('gh-graph');
       if (!container) return;
-      const levels = ['#161b22','#0e4429','#006d32','#26a641','#39d353'];
-      const totalWeeks = 52;
-      for (let w = 0; w < totalWeeks; w++) {
+      container.innerHTML = '';
+      const levels = ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'];
+      const sorted = days.slice().sort((a, b) => a.date.localeCompare(b.date));
+      for (let i = 0; i < sorted.length; i += 7) {
         const week = document.createElement('div');
         week.style.display = 'flex';
         week.style.flexDirection = 'column';
         week.style.gap = '3px';
-        for (let d = 0; d < 7; d++) {
-          const day = document.createElement('div');
-          const rand = Math.random();
-          const level = rand < 0.4 ? 0 : rand < 0.7 ? 1 : rand < 0.85 ? 2 : rand < 0.95 ? 3 : 4;
-          day.style.width = '11px';
-          day.style.height = '11px';
-          day.style.borderRadius = '2px';
-          day.style.background = levels[level];
-          week.appendChild(day);
+        for (const d of sorted.slice(i, i + 7)) {
+          const cell = document.createElement('div');
+          cell.style.width = '11px';
+          cell.style.height = '11px';
+          cell.style.borderRadius = '2px';
+          cell.style.background = levels[Math.min(4, Math.max(0, d.level))];
+          cell.title = d.date;
+          week.appendChild(cell);
         }
         container.appendChild(week);
       }
     }
-    buildHeatmap();
+
+    async function loadStats() {
+      try {
+        const res = await fetch(WORKER_BASE + '/api/stats');
+        if (!res.ok) throw new Error('stats ' + res.status);
+        const data = await res.json();
+        setText('stat-repos', data.user.public_repos);
+        setText('stat-followers', data.user.followers);
+        setText('stat-stars', data.stars);
+        setText('stat-contributions', data.contributions.total ?? '—');
+        setText('term-repos', data.user.public_repos);
+        setText('term-followers', data.user.followers);
+        setText('term-following', data.user.following);
+        buildHeatmap(data.contributions.days || []);
+        const cap = document.getElementById('stats-caption');
+        if (cap) {
+          cap.textContent = data.stale
+            ? 'GitHub data as of ' + new Date(data.fetched_at).toLocaleDateString()
+            : 'Live via GitHub';
+        }
+      } catch (e) {
+        ['stat-repos', 'stat-followers', 'stat-stars', 'stat-contributions'].forEach(id => setText(id, '—'));
+      }
+    }
+    loadStats();
   </script>
   <script>
     // Cloudflare Worker that proxies to MiniMax. The MiniMax key lives only in
